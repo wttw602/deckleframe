@@ -324,19 +324,14 @@
       btn.className = 'preset';
       btn.dataset.id = preset.id;
 
-      var ratio = document.createElement('span');
-      ratio.className = 'preset-ratio';
-      ratio.textContent = preset.w ? preset.ratio : '—';
-
       var label = document.createElement('span');
       label.className = 'preset-label';
       label.textContent = preset.label;
 
       var meta = document.createElement('span');
       meta.className = 'preset-meta';
-      meta.textContent = preset.w ? preset.w + '×' + preset.h : preset.ratio;
+      meta.textContent = preset.w ? preset.ratio + ' · ' + preset.w + '×' + preset.h : preset.ratio;
 
-      btn.appendChild(ratio);
       btn.appendChild(label);
       btn.appendChild(meta);
       btn.addEventListener('click', function () {
@@ -354,8 +349,10 @@
     var t = s.text;
     var item = selected();
 
-    Array.prototype.forEach.call($('presetList').children, function (btn) {
-      btn.classList.toggle('is-active', btn.dataset.id === s.presetId);
+    Array.prototype.forEach.call($('presetList').querySelectorAll('.preset'), function (btn) {
+      var isActive = btn.dataset.id === s.presetId;
+      btn.classList.toggle('is-active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
     });
     $('longEdgeRow').hidden = s.presetId !== 'original';
     $('longEdge').value = s.longEdge;

@@ -7,6 +7,7 @@
   color-scheme: light;
   --ground: #f2efe9;
   --surface: #e9e5dd;
+  --selected: #e2ddd2;
   --field: #fbf9f5;
   --stage: #a9a59e;
   --on-stage: #2a2723;
@@ -29,6 +30,7 @@
   color-scheme: dark;
   --ground: #121110;
   --surface: #1b1a18;
+  --selected: #25231f;
   --field: #0c0b0a;
   --stage: #262523;
   --on-stage: #9d978d;
@@ -524,60 +526,93 @@ input[type='checkbox'] {
   color: var(--ink);
 }
 
-/* プリセットは罫線で区切った表。選択中の行は地と墨を反転する。 */
+/* プリセットは申込用紙のチェック欄のように並べる。
+   行の左に□を置き、選択中は朱（暗室では赤）で塗る。行全体が押せる範囲。
+   グループ名は罫線を引かない小見出しにして、押せる行と見分けがつくようにする。 */
 .preset-list {
   display: flex;
   flex-direction: column;
-  border-top: 1px solid var(--rule);
 }
 
 .preset-group {
-  padding: 8px 6px 3px;
+  padding: 12px 0 5px;
   color: var(--muted);
   font-size: 10px;
-  letter-spacing: 0.06em;
-  border-bottom: 1px solid var(--rule);
+  letter-spacing: 0.08em;
+}
+
+.preset-group:first-child {
+  padding-top: 0;
 }
 
 .preset {
   display: grid;
-  grid-template-columns: 3.4em minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px;
+  grid-template-columns: 12px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 8px;
   border: 0;
-  border-bottom: 1px solid var(--rule);
+  border-top: 1px solid var(--rule);
   background: none;
   cursor: pointer;
   text-align: left;
+}
+
+/* 各グループの最後の行にも下の罫線を引いて、まとまりを閉じる */
+.preset:last-child,
+.preset:has(+ .preset-group) {
+  border-bottom: 1px solid var(--rule);
+}
+
+.preset::before {
+  content: '';
+  grid-row: 1 / span 2;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--muted);
 }
 
 .preset:hover {
   background: var(--surface);
 }
 
-.preset.is-active {
-  background: var(--ink);
-  color: var(--ground);
+.preset:hover::before {
+  border-color: var(--ink);
 }
 
-.preset .preset-ratio,
+.preset:focus-visible {
+  outline-offset: -2px;
+}
+
+.preset.is-active {
+  background: var(--selected);
+}
+
+.preset.is-active::before {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--selected);
+}
+
+.preset .preset-label {
+  grid-column: 2;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.preset.is-active .preset-label {
+  font-weight: 600;
+}
+
 .preset .preset-meta {
+  grid-column: 2;
   font-family: var(--font-num);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
-}
-
-.preset.is-active .preset-ratio,
-.preset.is-active .preset-meta {
-  color: inherit;
-  opacity: 0.7;
-}
-
-.preset .preset-label {
-  min-width: 0;
-  line-height: 1.35;
 }
 
 .swatches {
@@ -784,9 +819,13 @@ input[type='checkbox'] {
     padding: 10px 0 11px;
   }
 
-  .wide-btn,
-  .preset {
+  .wide-btn {
     padding: 10px 6px;
+  }
+
+  .preset {
+    min-height: 52px;
+    padding: 8px;
   }
 
   .reset-btn {
