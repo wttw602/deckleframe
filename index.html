@@ -3,14 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DeckleFrame — 写真に枠と文字をつけて SNS サイズに書き出す</title>
+    <title>DeckleFrame</title>
     <link rel="stylesheet" href="fonts.css" />
     <link rel="stylesheet" href="app.css" />
   </head>
   <body>
     <header class="topbar">
       <h1>DeckleFrame</h1>
-      <p class="tagline">写真はブラウザの中だけで処理される。どこにもアップロードされない。</p>
+      <p class="tagline">写真はブラウザの中だけで処理され、外部へのアップロードは行いません。</p>
     </header>
 
     <main class="layout">
@@ -31,7 +31,7 @@
       <!-- 中央: プレビュー -->
       <section class="pane pane-preview">
         <div id="previewEmpty" class="preview-empty">
-          <p>写真を読み込むとここにプレビューが出る</p>
+          <p>写真を読み込むとここにプレビューが表示されます</p>
         </div>
         <div id="previewWrap" class="preview-wrap" hidden>
           <canvas id="preview"></canvas>
@@ -76,7 +76,7 @@
           </fieldset>
 
           <fieldset class="group">
-            <legend>内枠（写真に接する細いライン）</legend>
+            <legend>内枠</legend>
             <div class="row">
               <span>色</span>
               <div class="swatches" data-target="innerColor">
@@ -142,14 +142,14 @@
                 <input id="showExifPrimary" type="checkbox" />
                 EXIF 上段（機種・レンズ）
               </label>
-              <input id="exifPrimary" type="text" placeholder="読み込むと自動で入る" autocomplete="off" />
+              <input id="exifPrimary" type="text" placeholder="読み込むと自動で入力されます" autocomplete="off" />
             </div>
             <div class="row stack">
               <label class="row-head">
                 <input id="showExifSecondary" type="checkbox" />
                 EXIF 下段（焦点距離・F値・SS・ISO）
               </label>
-              <input id="exifSecondary" type="text" placeholder="読み込むと自動で入る" autocomplete="off" />
+              <input id="exifSecondary" type="text" placeholder="読み込むと自動で入力されます" autocomplete="off" />
             </div>
             <button id="resetExif" type="button" class="wide-btn">EXIF から入れ直す</button>
           </fieldset>
@@ -166,7 +166,6 @@
               <input id="verticalPos" type="range" min="0" max="100" step="1" />
               <output id="verticalPosVal" class="unit"></output>
             </label>
-            <p class="hint">左いっぱいで写真のすぐ下、右いっぱいで余白の下端。</p>
             <label class="row">
               <span>色</span>
               <select id="colorMode">
@@ -187,7 +186,7 @@
             <input id="overrideToggle" type="checkbox" disabled />
             <span>この写真だけ設定を上書き</span>
           </label>
-          <p class="hint">オフのあいだは、枠と文字スタイルの変更が全部の写真に反映される。</p>
+          <p class="hint">オフの場合、ここでの入力がバッチ内の全写真に適用されます</p>
         </div>
       </section>
     </main>

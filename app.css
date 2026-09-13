@@ -254,6 +254,12 @@ body {
   gap: 12px;
 }
 
+/* display:flex が UA の [hidden]{display:none} を上書きしてしまうので、
+   非表示タブのパネルが消えず両方表示され続けてしまう。ここで明示的に隠す。 */
+.panel[hidden] {
+  display: none;
+}
+
 /* fieldset は既定で min-inline-size: min-content を持っていて、中身より狭くならない。
    これを 0 にしないとパネルが枠をはみ出して横スクロールバーが出る。 */
 .group {
