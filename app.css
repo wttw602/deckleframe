@@ -1,16 +1,68 @@
+/* ---- 配色と書体 ----
+   明室（ライト）は生成りの紙と墨、アクセントは校正の朱。
+   暗室（ダーク）は色かぶりのない暗がりに、セーフライトの赤。
+   data-theme は js/theme.js が描画前に付ける。付かなかったときは明室で表示する。 */
+
 :root {
-  --bg: #16171a;
-  --pane: #1e2024;
-  --pane-2: #26282d;
-  --line: #34373d;
-  --text: #e8e9ec;
-  --muted: #9a9ea7;
-  --accent: #6ea8ff;
-  --radius: 8px;
+  color-scheme: light;
+  --ground: #f2efe9;
+  --surface: #e9e5dd;
+  --field: #fbf9f5;
+  --stage: #a9a59e;
+  --on-stage: #2a2723;
+  --ink: #1c1a17;
+  --muted: #6b665e;
+  --rule: #cfc9bf;
+  --rule-strong: #1c1a17;
+  --accent: #c23a22;
+  --accent-fill: #c23a22;
+  --on-accent: #fbf8f3;
+
+  --font-ui: 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo UI', 'Noto Sans JP', system-ui, sans-serif;
+  --font-num: ui-monospace, 'SF Mono', Consolas, 'BIZ UDGothic', 'Yu Gothic UI', monospace;
+  --font-display: Georgia, 'Hiragino Mincho ProN', 'Yu Mincho', YuMincho, serif;
+  --display-tracking: 0.04em;
+  --display-case: none;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ground: #121110;
+  --surface: #1b1a18;
+  --field: #0c0b0a;
+  --stage: #262523;
+  --on-stage: #9d978d;
+  --ink: #d9d4cc;
+  --muted: #8a847b;
+  --rule: #2e2c29;
+  --rule-strong: #5a5650;
+  --accent: #e5483a;
+  --accent-fill: #b3261e;
+  --on-accent: #f5ece8;
+
+  --font-display: var(--font-num);
+  --display-tracking: 0.14em;
+  --display-case: uppercase;
+}
+
+/* display:flex などを指定した要素でも hidden 属性で確実に消えるようにする。
+   これがないと起動直後から空のプレビュー枠や進行バーが見えてしまう。 */
+[hidden] {
+  display: none !important;
 }
 
 * {
   box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent-fill);
+  color: var(--on-accent);
 }
 
 body {
@@ -21,32 +73,67 @@ body {
   /* この列指定がないと、プレビューのキャンバス（実寸 1080px 以上）が
      グリッドの幅を押し広げてページ全体に横スクロールが出る。 */
   grid-template-columns: minmax(0, 1fr);
-  background: var(--bg);
-  color: var(--text);
-  font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-ui);
   font-size: 13px;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
 }
 
 /* ---- ヘッダ ---- */
 
 .topbar {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
   padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule-strong);
 }
 
 .topbar h1 {
   margin: 0;
-  font-size: 15px;
-  letter-spacing: 0.02em;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: var(--display-tracking);
+  text-transform: var(--display-case);
+  line-height: 1;
 }
 
-.tagline {
-  margin: 0;
+:root[data-theme='dark'] .topbar h1 {
+  font-size: 13px;
+}
+
+.theme-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--rule-strong);
+}
+
+.theme-switch button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
   color: var(--muted);
-  font-size: 11px;
+  cursor: pointer;
+}
+
+.theme-switch button:hover {
+  color: var(--ink);
+}
+
+.theme-switch button[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 600;
+  cursor: default;
 }
 
 /* ---- 全体レイアウト ---- */
@@ -64,40 +151,57 @@ body {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 12px;
+  padding: 14px;
 }
 
 .pane-files {
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
 }
 
 .pane-controls {
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--rule);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 /* ---- 左ペイン ---- */
 
+/* 四隅にトンボ（トリムマーク）を描いた置き場。 */
 .dropzone {
-  border: 1px dashed var(--line);
-  border-radius: var(--radius);
-  padding: 20px 12px;
+  --mark: var(--muted);
+  --len: 12px;
+  padding: 22px 12px;
   text-align: center;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  background:
+    linear-gradient(var(--mark), var(--mark)) left top / var(--len) 1px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) left top / 1px var(--len) no-repeat,
+    linear-gradient(var(--mark), var(--mark)) right top / var(--len) 1px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) right top / 1px var(--len) no-repeat,
+    linear-gradient(var(--mark), var(--mark)) left bottom / var(--len) 1px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) left bottom / 1px var(--len) no-repeat,
+    linear-gradient(var(--mark), var(--mark)) right bottom / var(--len) 1px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) right bottom / 1px var(--len) no-repeat;
 }
 
-.dropzone:hover,
+.dropzone:hover {
+  --mark: var(--ink);
+}
+
 .dropzone.is-over {
-  border-color: var(--accent);
-  background: rgba(110, 168, 255, 0.08);
+  --mark: var(--accent);
+  background-color: var(--surface);
 }
 
 .dropzone-title {
   margin: 0 0 4px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  letter-spacing: var(--display-tracking);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .dropzone-sub {
@@ -110,9 +214,13 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 12px 0 6px;
+  margin: 14px 0 6px;
   color: var(--muted);
   font-size: 11px;
+}
+
+#fileCount {
+  font-family: var(--font-num);
 }
 
 .link-btn {
@@ -121,12 +229,12 @@ body {
   color: var(--muted);
   cursor: pointer;
   text-decoration: underline;
-  font: inherit;
+  text-underline-offset: 2px;
   padding: 0;
 }
 
 .link-btn:hover {
-  color: var(--text);
+  color: var(--ink);
 }
 
 .thumbs {
@@ -141,10 +249,9 @@ body {
 .thumb {
   position: relative;
   border: 2px solid transparent;
-  border-radius: 6px;
   overflow: hidden;
   cursor: pointer;
-  background: var(--pane-2);
+  background: var(--surface);
   aspect-ratio: 1;
 }
 
@@ -161,29 +268,36 @@ body {
 
 .thumb-badge {
   position: absolute;
-  left: 4px;
-  bottom: 4px;
-  background: var(--accent);
-  color: #10131a;
-  border-radius: 4px;
-  padding: 0 4px;
+  left: 0;
+  bottom: 0;
+  background: var(--ink);
+  color: var(--ground);
+  padding: 1px 4px;
   font-size: 9px;
-  font-weight: 700;
+  line-height: 1.3;
 }
 
 .thumb-remove {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: 0;
+  right: 0;
   width: 18px;
   height: 18px;
   border: 0;
-  border-radius: 4px;
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
   cursor: pointer;
   line-height: 1;
   font-size: 12px;
+  padding: 0;
+}
+
+.note {
+  margin: auto 0 0;
+  padding-top: 16px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
 }
 
 /* ---- 中央ペイン ---- */
@@ -194,11 +308,13 @@ body {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 16px;
+  padding: 20px;
+  background: var(--stage);
+  color: var(--on-stage);
 }
 
-.preview-empty {
-  color: var(--muted);
+.preview-empty p {
+  margin: 0;
 }
 
 .preview-wrap {
@@ -214,12 +330,11 @@ body {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
 }
 
 .output-size {
   margin: 0;
-  color: var(--muted);
+  font-family: var(--font-num);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -228,36 +343,37 @@ body {
 
 .tabs {
   display: flex;
-  gap: 4px;
+  gap: 20px;
+  border-bottom: 1px solid var(--rule);
 }
 
 .tab {
-  flex: 1;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--pane);
+  padding: 6px 0 7px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
   color: var(--muted);
   cursor: pointer;
-  font: inherit;
+  font-family: var(--font-display);
+  letter-spacing: var(--display-tracking);
+  font-size: 13px;
+}
+
+.tab:hover {
+  color: var(--ink);
 }
 
 .tab.is-active {
-  background: var(--pane-2);
-  color: var(--text);
-  border-color: var(--accent);
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+  font-weight: 600;
 }
 
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-/* display:flex が UA の [hidden]{display:none} を上書きしてしまうので、
-   非表示タブのパネルが消えず両方表示され続けてしまう。ここで明示的に隠す。 */
-.panel[hidden] {
-  display: none;
+  gap: 22px;
 }
 
 /* fieldset は既定で min-inline-size: min-content を持っていて、中身より狭くならない。
@@ -265,18 +381,34 @@ body {
 .group {
   margin: 0;
   min-inline-size: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 10px;
+  border: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
+/* legend を float させると fieldset の枠線用の特別扱いが外れ、普通の要素として
+   横幅いっぱいに置ける。右側に罫線を伸ばして帳票の見出しにする。 */
 .group legend {
-  padding: 0 4px;
-  color: var(--muted);
-  font-size: 11px;
+  float: left;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 2px;
+  padding: 0;
+  font-family: var(--font-display);
+  letter-spacing: var(--display-tracking);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.group legend::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
 }
 
 .row {
@@ -308,13 +440,18 @@ body {
 
 .row.check > span:first-child {
   flex: none;
-  color: var(--text);
+  color: var(--ink);
+}
+
+input[type='checkbox'] {
+  accent-color: var(--ink);
+  margin: 0;
 }
 
 .row input[type='range'] {
   flex: 1;
   min-width: 0;
-  accent-color: var(--accent);
+  accent-color: var(--ink);
 }
 
 .row input[type='text'],
@@ -322,125 +459,164 @@ body {
 .row select {
   flex: 1;
   min-width: 0;
-  background: var(--pane-2);
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
   padding: 5px 7px;
-  font: inherit;
+}
+
+.row input[type='text']:hover,
+.row input[type='number']:hover,
+.row select:hover {
+  border-color: var(--muted);
+}
+
+.row input[type='number'] {
+  font-family: var(--font-num);
 }
 
 .row input[type='color'] {
   width: 32px;
-  height: 26px;
+  height: 24px;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 5px;
+  border: 1px solid var(--rule);
   background: none;
   cursor: pointer;
+}
+
+.row input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+
+.row input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
+
+.row input[type='color']::-moz-color-swatch {
+  border: 0;
+  border-radius: 0;
 }
 
 .unit {
   flex: 0 0 46px;
   text-align: right;
   color: var(--muted);
+  font-family: var(--font-num);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
 .reset-btn {
   flex: none;
-  width: 22px;
+  width: 18px;
   height: 22px;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: var(--pane-2);
+  border: 0;
+  background: none;
   color: var(--muted);
   cursor: pointer;
-  font: inherit;
+  font-size: 14px;
   line-height: 1;
 }
 
 .reset-btn:hover {
-  border-color: var(--accent);
-  color: var(--text);
+  color: var(--ink);
 }
 
+/* プリセットは罫線で区切った表。選択中の行は地と墨を反転する。 */
 .preset-list {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  border-top: 1px solid var(--rule);
+}
+
+.preset-group {
+  padding: 8px 6px 3px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid var(--rule);
 }
 
 .preset {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 3.4em minmax(0, 1fr) auto;
+  align-items: baseline;
   gap: 8px;
-  padding: 5px 8px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: var(--pane);
-  color: var(--text);
+  padding: 6px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
   cursor: pointer;
-  font: inherit;
   text-align: left;
 }
 
+.preset:hover {
+  background: var(--surface);
+}
+
 .preset.is-active {
-  border-color: var(--accent);
-  background: rgba(110, 168, 255, 0.12);
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.preset .preset-ratio,
+.preset .preset-meta {
+  font-family: var(--font-num);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.preset.is-active .preset-ratio,
+.preset.is-active .preset-meta {
+  color: inherit;
+  opacity: 0.7;
 }
 
 .preset .preset-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.preset .preset-meta {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  flex: none;
+  min-width: 0;
+  line-height: 1.35;
 }
 
 .swatches {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   flex: 1;
 }
 
 .swatch {
   width: 22px;
   height: 22px;
-  border-radius: 5px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--rule);
   background: var(--c);
   cursor: pointer;
   padding: 0;
 }
 
 .swatch.is-active {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  box-shadow:
+    0 0 0 2px var(--ground),
+    0 0 0 3px var(--ink);
 }
 
 .wide-btn {
   padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: var(--pane-2);
-  color: var(--text);
+  border: 1px solid var(--rule-strong);
+  background: none;
   cursor: pointer;
-  font: inherit;
 }
 
 .wide-btn:hover {
-  border-color: var(--accent);
+  background: var(--ink);
+  color: var(--ground);
 }
 
 .override {
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
+  margin-top: auto;
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -450,7 +626,7 @@ body {
   margin: 0;
   color: var(--muted);
   font-size: 11px;
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 /* ---- フッタ ---- */
@@ -461,7 +637,7 @@ body {
   justify-content: flex-end;
   gap: 8px;
   padding: 10px 16px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule-strong);
 }
 
 .status {
@@ -470,13 +646,13 @@ body {
 }
 
 .status.is-stale {
-  color: #e8b45a;
+  color: var(--accent);
 }
 
 .progress {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex: 1;
   margin-right: auto;
 }
@@ -484,9 +660,8 @@ body {
 .progress-track {
   flex: 1;
   min-width: 0;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--pane-2);
+  height: 3px;
+  background: var(--rule);
   overflow: hidden;
 }
 
@@ -500,24 +675,32 @@ body {
 .progress-label {
   flex: none;
   color: var(--muted);
+  font-family: var(--font-num);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
-.actionbar button {
+.actionbar button:not(.link-btn) {
   padding: 7px 14px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--pane-2);
-  color: var(--text);
+  border: 1px solid var(--rule-strong);
+  background: none;
   cursor: pointer;
-  font: inherit;
+}
+
+.actionbar button:not(.link-btn):not(:disabled):hover {
+  background: var(--surface);
 }
 
 .actionbar button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #10131a;
-  font-weight: 700;
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.actionbar button.primary:not(:disabled):hover {
+  background: var(--accent-fill);
+  filter: brightness(1.08);
 }
 
 .actionbar button:disabled {
@@ -539,10 +722,6 @@ body {
     padding: 8px 12px;
   }
 
-  .tagline {
-    display: none;
-  }
-
   .layout {
     display: flex;
     flex-direction: column;
@@ -551,7 +730,7 @@ body {
   .pane {
     overflow: visible;
     border: 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--rule);
     min-width: 0;
     max-width: 100%;
   }
@@ -559,7 +738,7 @@ body {
   /* プレビュー → 写真一覧 → 設定 の順に並べ替える */
   .pane-preview {
     order: 1;
-    padding: 12px;
+    padding: 14px 12px;
   }
 
   .pane-files {
@@ -593,14 +772,26 @@ body {
   }
 
   .dropzone {
-    padding: 14px 12px;
+    padding: 16px 12px;
+  }
+
+  .note {
+    padding-top: 10px;
   }
 
   /* 指で扱える大きさに */
-  .tab,
+  .tab {
+    padding: 10px 0 11px;
+  }
+
   .wide-btn,
   .preset {
-    padding: 10px;
+    padding: 10px 6px;
+  }
+
+  .reset-btn {
+    width: 28px;
+    height: 32px;
   }
 
   .swatch {
@@ -629,7 +820,7 @@ body {
     position: sticky;
     bottom: 0;
     z-index: 1;
-    background: var(--bg);
+    background: var(--ground);
     flex-wrap: wrap;
     padding: 10px 12px;
     padding-bottom: calc(10px + env(safe-area-inset-bottom));
@@ -641,7 +832,7 @@ body {
     margin: 0 0 6px;
   }
 
-  .actionbar button {
+  .actionbar button:not(.link-btn) {
     flex: 1;
     padding: 12px 10px;
   }

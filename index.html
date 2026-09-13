@@ -6,19 +6,24 @@
     <title>DeckleFrame</title>
     <link rel="stylesheet" href="fonts.css" />
     <link rel="stylesheet" href="app.css" />
+    <script src="js/theme.js"></script>
   </head>
   <body>
     <header class="topbar">
       <h1>DeckleFrame</h1>
-      <p class="tagline">写真はブラウザの中だけで処理され、外部へのアップロードは行いません。</p>
+      <div class="theme-switch" role="group" aria-label="画面の明るさ">
+        <button type="button" data-theme-set="light" aria-pressed="false">明室</button>
+        <span aria-hidden="true">/</span>
+        <button type="button" data-theme-set="dark" aria-pressed="false">暗室</button>
+      </div>
     </header>
 
     <main class="layout">
       <!-- 左: 読み込みとサムネイル -->
       <section class="pane pane-files">
         <div id="dropzone" class="dropzone">
-          <p class="dropzone-title">写真をここにドロップ</p>
-          <p class="dropzone-sub">またはクリックして選択</p>
+          <p class="dropzone-title">写真を追加</p>
+          <p class="dropzone-sub">ドロップ、またはクリック</p>
           <input id="fileInput" type="file" accept="image/*" multiple hidden />
         </div>
         <div class="files-head">
@@ -26,12 +31,13 @@
           <button id="clearAll" type="button" class="link-btn" hidden>すべて外す</button>
         </div>
         <ul id="thumbs" class="thumbs"></ul>
+        <p class="note">写真はこのブラウザの外に送られません</p>
       </section>
 
       <!-- 中央: プレビュー -->
       <section class="pane pane-preview">
         <div id="previewEmpty" class="preview-empty">
-          <p>写真を読み込むとここにプレビューが表示されます</p>
+          <p>写真を追加すると、ここに仕上がりが出ます</p>
         </div>
         <div id="previewWrap" class="preview-wrap" hidden>
           <canvas id="preview"></canvas>
@@ -145,14 +151,14 @@
                 <input id="showExifPrimary" type="checkbox" />
                 EXIF 上段（機種・レンズ）
               </label>
-              <input id="exifPrimary" type="text" placeholder="読み込むと自動で入力されます" autocomplete="off" />
+              <input id="exifPrimary" type="text" placeholder="読み込むと自動で入ります" autocomplete="off" />
             </div>
             <div class="row stack">
               <label class="row-head">
                 <input id="showExifSecondary" type="checkbox" />
                 EXIF 下段（焦点距離・F値・SS・ISO）
               </label>
-              <input id="exifSecondary" type="text" placeholder="読み込むと自動で入力されます" autocomplete="off" />
+              <input id="exifSecondary" type="text" placeholder="読み込むと自動で入ります" autocomplete="off" />
             </div>
             <button id="resetExif" type="button" class="wide-btn">EXIF から入れ直す</button>
           </fieldset>
@@ -191,7 +197,7 @@
             <input id="overrideToggle" type="checkbox" disabled />
             <span>この写真だけ設定を上書き</span>
           </label>
-          <p class="hint">オフの場合、ここでの入力がバッチ内の全写真に適用されます</p>
+          <p class="hint">オフのときは、全部の写真に同じ設定が効きます</p>
         </div>
       </section>
     </main>

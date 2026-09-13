@@ -308,20 +308,35 @@
 
   function buildPresetList() {
     var wrap = $('presetList');
+    var lastGroup = null;
     window.BF_PRESETS.forEach(function (preset) {
+      // グループ名は行ごとに繰り返さず、変わり目に小見出しとして1回だけ出す。
+      if (preset.group !== lastGroup) {
+        var heading = document.createElement('div');
+        heading.className = 'preset-group';
+        heading.textContent = preset.group;
+        wrap.appendChild(heading);
+        lastGroup = preset.group;
+      }
+
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'preset';
       btn.dataset.id = preset.id;
 
+      var ratio = document.createElement('span');
+      ratio.className = 'preset-ratio';
+      ratio.textContent = preset.w ? preset.ratio : '—';
+
       var label = document.createElement('span');
       label.className = 'preset-label';
-      label.textContent = preset.group + ' · ' + preset.label;
+      label.textContent = preset.label;
 
       var meta = document.createElement('span');
       meta.className = 'preset-meta';
       meta.textContent = preset.w ? preset.w + '×' + preset.h : preset.ratio;
 
+      btn.appendChild(ratio);
       btn.appendChild(label);
       btn.appendChild(meta);
       btn.addEventListener('click', function () {
