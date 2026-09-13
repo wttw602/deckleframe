@@ -1,0 +1,623 @@
+:root {
+  --bg: #16171a;
+  --pane: #1e2024;
+  --pane-2: #26282d;
+  --line: #34373d;
+  --text: #e8e9ec;
+  --muted: #9a9ea7;
+  --accent: #6ea8ff;
+  --radius: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  /* この列指定がないと、プレビューのキャンバス（実寸 1080px 以上）が
+     グリッドの幅を押し広げてページ全体に横スクロールが出る。 */
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+}
+
+/* ---- ヘッダ ---- */
+
+.topbar {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+
+.tagline {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* ---- 全体レイアウト ---- */
+
+/* minmax(0, ...) にしないと、グリッドの子が中身の最小幅まで広がって
+   ページ全体に横スクロールバーが出る。 */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr) minmax(0, 320px);
+  min-height: 0;
+}
+
+.pane {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px;
+}
+
+.pane-files {
+  border-right: 1px solid var(--line);
+}
+
+.pane-controls {
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---- 左ペイン ---- */
+
+.dropzone {
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 20px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.dropzone:hover,
+.dropzone.is-over {
+  border-color: var(--accent);
+  background: rgba(110, 168, 255, 0.08);
+}
+
+.dropzone-title {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.dropzone-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.files-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 12px 0 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.link-btn {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: underline;
+  font: inherit;
+  padding: 0;
+}
+
+.link-btn:hover {
+  color: var(--text);
+}
+
+.thumbs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.thumb {
+  position: relative;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--pane-2);
+  aspect-ratio: 1;
+}
+
+.thumb canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.thumb.is-selected {
+  border-color: var(--accent);
+}
+
+.thumb-badge {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  background: var(--accent);
+  color: #10131a;
+  border-radius: 4px;
+  padding: 0 4px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.thumb-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  cursor: pointer;
+  line-height: 1;
+  font-size: 12px;
+}
+
+/* ---- 中央ペイン ---- */
+
+.pane-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+}
+
+.preview-empty {
+  color: var(--muted);
+}
+
+.preview-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+#preview {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+
+.output-size {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 右ペイン ---- */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tab {
+  flex: 1;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--pane);
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+}
+
+.tab.is-active {
+  background: var(--pane-2);
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* fieldset は既定で min-inline-size: min-content を持っていて、中身より狭くならない。
+   これを 0 にしないとパネルが枠をはみ出して横スクロールバーが出る。 */
+.group {
+  margin: 0;
+  min-inline-size: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.group legend {
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.row > span:first-child {
+  flex: 0 0 44px;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.row.stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.row.stack .row-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.row.check > span:first-child {
+  flex: none;
+  color: var(--text);
+}
+
+.row input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.row input[type='text'],
+.row input[type='number'],
+.row select {
+  flex: 1;
+  min-width: 0;
+  background: var(--pane-2);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--text);
+  padding: 5px 7px;
+  font: inherit;
+}
+
+.row input[type='color'] {
+  width: 32px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: none;
+  cursor: pointer;
+}
+
+.unit {
+  flex: 0 0 46px;
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.preset-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.preset {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--pane);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.preset.is-active {
+  border-color: var(--accent);
+  background: rgba(110, 168, 255, 0.12);
+}
+
+.preset .preset-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preset .preset-meta {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.swatches {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--c);
+  cursor: pointer;
+  padding: 0;
+}
+
+.swatch.is-active {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.wide-btn {
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--pane-2);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+
+.wide-btn:hover {
+  border-color: var(--accent);
+}
+
+.override {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* ---- フッタ ---- */
+
+.actionbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.status {
+  margin-right: auto;
+  color: var(--muted);
+}
+
+.status.is-stale {
+  color: #e8b45a;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  margin-right: auto;
+}
+
+.progress-track {
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--pane-2);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width 0.12s linear;
+}
+
+.progress-label {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.actionbar button {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--pane-2);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+
+.actionbar button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #10131a;
+  font-weight: 700;
+}
+
+.actionbar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---- スマホ・タブレット ----
+   プレビューを一番上に置き、その下にサムネイルの横スクロール、設定と続ける。
+   保存ボタンは常に画面下に貼り付けておく。 */
+@media (max-width: 900px) {
+  body {
+    height: auto;
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  .topbar {
+    padding: 8px 12px;
+  }
+
+  .tagline {
+    display: none;
+  }
+
+  .layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pane {
+    overflow: visible;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* プレビュー → 写真一覧 → 設定 の順に並べ替える */
+  .pane-preview {
+    order: 1;
+    padding: 12px;
+  }
+
+  .pane-files {
+    order: 2;
+  }
+
+  .pane-controls {
+    order: 3;
+    border-bottom: 0;
+  }
+
+  .preview-wrap {
+    flex: none;
+  }
+
+  #preview {
+    max-height: 46vh;
+  }
+
+  /* サムネイルは折り返さず横に流す */
+  .thumbs {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .thumb {
+    flex: 0 0 76px;
+    width: 76px;
+  }
+
+  .dropzone {
+    padding: 14px 12px;
+  }
+
+  /* 指で扱える大きさに */
+  .tab,
+  .wide-btn,
+  .preset {
+    padding: 10px;
+  }
+
+  .swatch {
+    width: 30px;
+    height: 30px;
+  }
+
+  .row input[type='color'] {
+    width: 42px;
+    height: 32px;
+  }
+
+  .row input[type='range'] {
+    height: 28px;
+  }
+
+  .row input[type='text'],
+  .row input[type='number'],
+  .row select {
+    padding: 8px;
+    /* 16px 未満だと iOS がフォーカス時にページを勝手に拡大する */
+    font-size: 16px;
+  }
+
+  .actionbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--bg);
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .status,
+  .progress {
+    flex: 1 0 100%;
+    margin: 0 0 6px;
+  }
+
+  .actionbar button {
+    flex: 1;
+    padding: 12px 10px;
+  }
+}

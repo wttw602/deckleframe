@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DeckleFrame — 写真に枠と文字をつけて SNS サイズに書き出す</title>
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>DeckleFrame</h1>
+      <p class="tagline">写真はブラウザの中だけで処理される。どこにもアップロードされない。</p>
+    </header>
+
+    <main class="layout">
+      <!-- 左: 読み込みとサムネイル -->
+      <section class="pane pane-files">
+        <div id="dropzone" class="dropzone">
+          <p class="dropzone-title">写真をここにドロップ</p>
+          <p class="dropzone-sub">またはクリックして選択</p>
+          <input id="fileInput" type="file" accept="image/*" multiple hidden />
+        </div>
+        <div class="files-head">
+          <span id="fileCount">0 枚</span>
+          <button id="clearAll" type="button" class="link-btn" hidden>すべて外す</button>
+        </div>
+        <ul id="thumbs" class="thumbs"></ul>
+      </section>
+
+      <!-- 中央: プレビュー -->
+      <section class="pane pane-preview">
+        <div id="previewEmpty" class="preview-empty">
+          <p>写真を読み込むとここにプレビューが出る</p>
+        </div>
+        <div id="previewWrap" class="preview-wrap" hidden>
+          <canvas id="preview"></canvas>
+        </div>
+        <p id="outputSize" class="output-size"></p>
+      </section>
+
+      <!-- 右: 設定 -->
+      <section class="pane pane-controls">
+        <div class="tabs" role="tablist">
+          <button id="tabFrame" type="button" class="tab is-active" role="tab" aria-selected="true">枠</button>
+          <button id="tabText" type="button" class="tab" role="tab" aria-selected="false">文字</button>
+        </div>
+
+        <div id="panelFrame" class="panel" role="tabpanel">
+          <fieldset class="group">
+            <legend>出力サイズ</legend>
+            <div id="presetList" class="preset-list"></div>
+            <label id="longEdgeRow" class="row" hidden>
+              <span>長辺</span>
+              <input id="longEdge" type="number" min="320" max="8192" step="32" />
+              <span class="unit">px</span>
+            </label>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend>外枠（余白）</legend>
+            <div class="row">
+              <span>色</span>
+              <div class="swatches" data-target="outerColor">
+                <button type="button" class="swatch" data-color="#ffffff" style="--c: #ffffff" title="白"></button>
+                <button type="button" class="swatch" data-color="#000000" style="--c: #000000" title="黒"></button>
+                <button type="button" class="swatch" data-color="#f2efe9" style="--c: #f2efe9" title="オフホワイト"></button>
+              </div>
+              <input id="outerColor" type="color" />
+            </div>
+            <label class="row">
+              <span>太さ</span>
+              <input id="outerPct" type="range" min="0" max="15" step="0.5" />
+              <output id="outerPctVal" class="unit"></output>
+            </label>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend>内枠（写真に接する細いライン）</legend>
+            <div class="row">
+              <span>色</span>
+              <div class="swatches" data-target="innerColor">
+                <button type="button" class="swatch" data-color="#111111" style="--c: #111111" title="黒"></button>
+                <button type="button" class="swatch" data-color="#ffffff" style="--c: #ffffff" title="白"></button>
+                <button type="button" class="swatch" data-color="#8a8a8a" style="--c: #8a8a8a" title="グレー"></button>
+              </div>
+              <input id="innerColor" type="color" />
+            </div>
+            <label class="row">
+              <span>太さ</span>
+              <input id="innerPct" type="range" min="0" max="3" step="0.05" />
+              <output id="innerPctVal" class="unit"></output>
+            </label>
+            <button id="swapColors" type="button" class="wide-btn">内枠と外枠の色を入れ替え</button>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend>書き出し</legend>
+            <label class="row">
+              <span>形式</span>
+              <select id="format">
+                <option value="jpeg">JPEG</option>
+                <option value="png">PNG</option>
+              </select>
+            </label>
+            <label class="row" id="qualityRow">
+              <span>画質</span>
+              <input id="quality" type="range" min="0.5" max="1" step="0.01" />
+              <output id="qualityVal" class="unit"></output>
+            </label>
+          </fieldset>
+        </div>
+
+        <div id="panelText" class="panel" role="tabpanel" hidden>
+          <fieldset class="group">
+            <label class="row check">
+              <input id="textEnabled" type="checkbox" />
+              <span>下の余白に文字を入れる</span>
+            </label>
+          </fieldset>
+
+          <fieldset class="group" id="textFields">
+            <legend>この写真の文字</legend>
+            <!-- チェックボックスと入力欄をひとつの label で囲むと、入力欄を
+                 クリックしただけでチェックが切り替わってしまうので分けている。 -->
+            <div class="row stack">
+              <label class="row-head">
+                <input id="showCaption" type="checkbox" />
+                キャプション
+              </label>
+              <input id="caption" type="text" placeholder="Kyoto, 2026" autocomplete="off" />
+            </div>
+            <label class="row">
+              <span>位置</span>
+              <select id="captionPosition">
+                <option value="above">EXIF の上</option>
+                <option value="below">EXIF の下</option>
+              </select>
+            </label>
+            <div class="row stack">
+              <label class="row-head">
+                <input id="showExifPrimary" type="checkbox" />
+                EXIF 上段（機種・レンズ）
+              </label>
+              <input id="exifPrimary" type="text" placeholder="読み込むと自動で入る" autocomplete="off" />
+            </div>
+            <div class="row stack">
+              <label class="row-head">
+                <input id="showExifSecondary" type="checkbox" />
+                EXIF 下段（焦点距離・F値・SS・ISO）
+              </label>
+              <input id="exifSecondary" type="text" placeholder="読み込むと自動で入る" autocomplete="off" />
+            </div>
+            <button id="resetExif" type="button" class="wide-btn">EXIF から入れ直す</button>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend>文字のスタイル</legend>
+            <label class="row">
+              <span>大きさ</span>
+              <input id="sizeScale" type="range" min="0.5" max="2" step="0.05" />
+              <output id="sizeScaleVal" class="unit"></output>
+            </label>
+            <label class="row">
+              <span>上下</span>
+              <input id="verticalPos" type="range" min="0" max="100" step="1" />
+              <output id="verticalPosVal" class="unit"></output>
+            </label>
+            <p class="hint">左いっぱいで写真のすぐ下、右いっぱいで余白の下端。</p>
+            <label class="row">
+              <span>色</span>
+              <select id="colorMode">
+                <option value="auto">余白に合わせる</option>
+                <option value="custom">自分で指定</option>
+              </select>
+            </label>
+            <div class="row" id="customColorRow" hidden>
+              <span>指定色</span>
+              <input id="primaryColor" type="color" title="上段・キャプション" />
+              <input id="secondaryColor" type="color" title="下段" />
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="override">
+          <label class="row check">
+            <input id="overrideToggle" type="checkbox" disabled />
+            <span>この写真だけ設定を上書き</span>
+          </label>
+          <p class="hint">オフのあいだは、枠と文字スタイルの変更が全部の写真に反映される。</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="actionbar">
+      <div id="progress" class="progress" hidden>
+        <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+        <span id="progressLabel" class="progress-label"></span>
+        <button id="cancelRender" type="button" class="link-btn">中止</button>
+      </div>
+      <span id="status" class="status" role="status"></span>
+      <button id="renderAll" type="button" class="primary" disabled>書き出す</button>
+      <button id="saveOne" type="button" disabled>この1枚をダウンロード</button>
+      <button id="saveZip" type="button" disabled>ZIP をダウンロード</button>
+    </footer>
+
+    <script src="js/presets.js"></script>
+    <script src="js/exif.js"></script>
+    <script src="js/jpeg.js"></script>
+    <script src="js/render.js"></script>
+    <script src="js/zip.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
