@@ -347,6 +347,25 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.reset-btn {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--pane-2);
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  line-height: 1;
+}
+
+.reset-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
 .preset-list {
   display: flex;
   flex-direction: column;

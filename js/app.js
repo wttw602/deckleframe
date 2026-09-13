@@ -453,6 +453,33 @@
       s.text.secondaryColor = el.value;
     });
 
+    // スライダーを初期値に戻す。↺ ボタンか、スライダーのダブルクリックで。
+    // 値を入れて input を発火させれば、上の bind がそのまま設定に反映してくれる。
+    var defaults = window.BF_DEFAULT_SETTINGS;
+    var resetTargets = {
+      outerPct: defaults.outerPct,
+      innerPct: defaults.innerPct,
+      quality: defaults.quality,
+      sizeScale: defaults.text.sizeScale,
+      verticalPos: defaults.text.verticalPos,
+    };
+    function resetSlider(id) {
+      $(id).value = resetTargets[id];
+      $(id).dispatchEvent(new Event('input'));
+    }
+    Object.keys(resetTargets).forEach(function (id) {
+      $(id).addEventListener('dblclick', function () {
+        resetSlider(id);
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.reset-btn'), function (btn) {
+      btn.addEventListener('click', function (e) {
+        // label の中にあるので、クリックがスライダーへ伝わらないようにする
+        e.preventDefault();
+        resetSlider(btn.dataset.reset);
+      });
+    });
+
     // 写真ごとの文字。ここは settings ではなく item に書く。
     [
       ['caption', 'caption'],

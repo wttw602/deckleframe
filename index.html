@@ -72,6 +72,7 @@
               <span>太さ</span>
               <input id="outerPct" type="range" min="0" max="15" step="0.5" />
               <output id="outerPctVal" class="unit"></output>
+              <button type="button" class="reset-btn" data-reset="outerPct" title="初期値に戻す">↺</button>
             </label>
           </fieldset>
 
@@ -90,6 +91,7 @@
               <span>太さ</span>
               <input id="innerPct" type="range" min="0" max="3" step="0.05" />
               <output id="innerPctVal" class="unit"></output>
+              <button type="button" class="reset-btn" data-reset="innerPct" title="初期値に戻す">↺</button>
             </label>
             <button id="swapColors" type="button" class="wide-btn">内枠と外枠の色を入れ替え</button>
           </fieldset>
@@ -107,6 +109,7 @@
               <span>画質</span>
               <input id="quality" type="range" min="0.5" max="1" step="0.01" />
               <output id="qualityVal" class="unit"></output>
+              <button type="button" class="reset-btn" data-reset="quality" title="初期値に戻す">↺</button>
             </label>
           </fieldset>
         </div>
@@ -160,11 +163,13 @@
               <span>大きさ</span>
               <input id="sizeScale" type="range" min="0.5" max="2" step="0.05" />
               <output id="sizeScaleVal" class="unit"></output>
+              <button type="button" class="reset-btn" data-reset="sizeScale" title="初期値に戻す">↺</button>
             </label>
             <label class="row">
               <span>上下</span>
               <input id="verticalPos" type="range" min="0" max="100" step="1" />
               <output id="verticalPosVal" class="unit"></output>
+              <button type="button" class="reset-btn" data-reset="verticalPos" title="初期値に戻す">↺</button>
             </label>
             <label class="row">
               <span>色</span>

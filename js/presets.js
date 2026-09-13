@@ -39,7 +39,7 @@
       showExifPrimary: true,
       showExifSecondary: true,
       captionPosition: 'above', // 'above' | 'below'
-      verticalPos: 100, // 0 = 写真のすぐ下、100 = 余白の下端
+      verticalPos: 50, // 0 = 写真のすぐ下、100 = 画像の下端
       sizeScale: 1,
       colorMode: 'auto', // 'auto' | 'custom'
       primaryColor: '#1a1a1a',

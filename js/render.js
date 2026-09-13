@@ -153,13 +153,14 @@
     var maxWidth = layout.W - layout.outerPx * 2 - layout.fontPx;
 
     var blockHeight = lines.length * layout.lineHeight + (lines.length - 1) * layout.gap;
-    var padBottom = (layout.bandPx - blockHeight) / 2;
+    var pad = Math.max(0, (layout.bandPx - blockHeight) / 2);
 
-    // 文字ブロックの上下位置。0 なら写真のすぐ下、100 なら余白の下端。
-    // Story のように余白が広いプリセットで1行しか入れないと、下端固定では
-    // 文字が離れすぎるので動かせるようにしてある。
-    var lowest = layout.H - layout.outerPx - padBottom - blockHeight;
-    var highest = layout.photoRect.y + layout.photoRect.h + layout.innerPx + layout.fontPx * 0.9;
+    // 文字ブロックの上下位置。0 なら写真のすぐ下、100 なら画像の下端。
+    // 下限を外枠の内側で止めると、写真が縦いっぱいに収まる組み合わせ
+    // （縦写真×4:5 や「元比率のまま」）では動ける幅がゼロになってスライダーが
+    // 効かなくなる。外枠の中まで降りられるようにして、常に外枠ぶんは動かせるようにする。
+    var lowest = layout.H - pad - blockHeight;
+    var highest = layout.photoRect.y + layout.photoRect.h + layout.innerPx + pad;
     var ratio = clamp((settings.text && settings.text.verticalPos) != null ? settings.text.verticalPos : 100, 0, 100) / 100;
     var top = highest < lowest ? highest + (lowest - highest) * ratio : lowest;
 
