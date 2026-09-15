@@ -1,7 +1,7 @@
 /* ---- 配色と書体 ----
    明室（ライト）は生成りの紙と墨、アクセントは校正の朱。
    暗室（ダーク）は色かぶりのない暗がりに、セーフライトの赤。
-   data-theme は js/theme.js が描画前に付ける。付かなかったときは明室で表示する。 */
+   data-theme は js/theme.js が描画前に付ける。付かないときは明室で表示。 */
 
 :root {
   color-scheme: light;
@@ -47,8 +47,8 @@
   --display-case: uppercase;
 }
 
-/* display:flex などを指定した要素でも hidden 属性で確実に消えるようにする。
-   これがないと起動直後から空のプレビュー枠や進行バーが見えてしまう。 */
+/* hidden 属性を display:flex などより優先させる。
+   これがないと起動直後に空のプレビュー枠や進行バーが見えてしまう。 */
 [hidden] {
   display: none !important;
 }
@@ -73,7 +73,7 @@ body {
   display: grid;
   grid-template-rows: auto 1fr auto;
   /* この列指定がないと、プレビューのキャンバス（実寸 1080px 以上）が
-     グリッドの幅を押し広げてページ全体に横スクロールが出る。 */
+     グリッド幅を押し広げ、ページ全体に横スクロールが出る。 */
   grid-template-columns: minmax(0, 1fr);
   background: var(--ground);
   color: var(--ink);
@@ -138,9 +138,93 @@ select {
   cursor: default;
 }
 
+.topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+/* ---- 使い方の案内（初回のみ自動で開く） ---- */
+
+.tutorial {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 1px solid var(--rule-strong);
+  background: var(--ground);
+  color: var(--ink);
+}
+
+/* ::backdrop はブラウザによってはカスタムプロパティを継承しないため色は直書き */
+.tutorial::backdrop {
+  background: rgba(28, 26, 23, 0.45);
+}
+
+:root[data-theme='dark'] .tutorial::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.tutorial-body {
+  padding: 22px 24px 18px;
+}
+
+.tutorial-count {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-family: var(--font-num);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tutorial-step h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: var(--display-tracking);
+  text-transform: var(--display-case);
+}
+
+:root[data-theme='dark'] .tutorial-step h2 {
+  font-size: 14px;
+}
+
+.tutorial-step p {
+  margin: 0 0 8px;
+  line-height: 1.75;
+}
+
+.tutorial-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.tutorial-actions .link-btn {
+  margin-right: auto;
+}
+
+.tutorial-actions button:not(.link-btn) {
+  min-width: 80px;
+  padding: 7px 14px;
+  border: 1px solid var(--rule-strong);
+  background: none;
+  cursor: pointer;
+}
+
+.tutorial-actions button.primary {
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
 /* ---- 全体レイアウト ---- */
 
-/* minmax(0, ...) にしないと、グリッドの子が中身の最小幅まで広がって
+/* minmax(0, ...) にしないと、グリッドの子が中身の最小幅まで広がり、
    ページ全体に横スクロールバーが出る。 */
 .layout {
   display: grid;
@@ -171,7 +255,7 @@ select {
 
 /* ---- 左ペイン ---- */
 
-/* 四隅にトンボ（トリムマーク）を描いた置き場。 */
+/* 四隅にトンボ（トリムマーク）を描いたドロップ置き場。 */
 .dropzone {
   --mark: var(--muted);
   --len: 12px;
@@ -378,8 +462,8 @@ select {
   gap: 22px;
 }
 
-/* fieldset は既定で min-inline-size: min-content を持っていて、中身より狭くならない。
-   これを 0 にしないとパネルが枠をはみ出して横スクロールバーが出る。 */
+/* fieldset は既定で min-inline-size: min-content を持ち、中身より狭くならない。
+   0 にしないとパネルが枠をはみ出して横スクロールバーが出る。 */
 .group {
   margin: 0;
   min-inline-size: 0;
@@ -390,8 +474,8 @@ select {
   gap: 8px;
 }
 
-/* legend を float させると fieldset の枠線用の特別扱いが外れ、普通の要素として
-   横幅いっぱいに置ける。右側に罫線を伸ばして帳票の見出しにする。 */
+/* legend を float させると fieldset の特別扱いが外れ、普通の要素として
+   横幅いっぱいに置ける。右に罫線を伸ばして帳票の見出しにする。 */
 .group legend {
   float: left;
   width: 100%;
@@ -744,8 +828,8 @@ input[type='checkbox'] {
 }
 
 /* ---- スマホ・タブレット ----
-   プレビューを一番上に置き、その下にサムネイルの横スクロール、設定と続ける。
-   保存ボタンは常に画面下に貼り付けておく。 */
+   プレビューを最上部に、その下にサムネイルの横スクロール、続いて設定。
+   保存ボタンは常に画面下に貼り付ける。 */
 @media (max-width: 900px) {
   body {
     height: auto;

@@ -1,6 +1,6 @@
 /*
  * 無圧縮(store)方式の ZIP を組み立てる。
- * 中身は JPEG/PNG で既に圧縮済みなので deflate しても縮まらず、
+ * 中身は JPEG/PNG で圧縮済みなので deflate しても縮まない。
  * この方式なら外部ライブラリなしで数十行に収まる。
  */
 (function (global) {

@@ -4,10 +4,9 @@
 
   var STORAGE_KEY = 'deckleframe.settings.v1';
 
-  // 一眼で撮った写真は 30 メガピクセル級になる。全部をフル解像度のビットマップで
-  // 抱えると1枚あたり 100MB 超になり、十数枚でメモリを使い切って重くなる。
-  // プレビューに要るのは出力サイズ（最大 1920px）ぶんだけなので、読み込んだ直後に
-  // 作業コピーへ縮めてフル解像度は破棄する。書き出すときだけ元ファイルから読み直す。
+  // 30 メガピクセル級の写真をフル解像度のまま抱えると1枚 100MB を超え、
+  // 十数枚でメモリを使い切る。プレビューに要るのは出力サイズ（最大 1920px）ぶんだけなので、
+  // 読み込み直後に作業コピーへ縮めてフル解像度は捨てる。書き出すときだけ元ファイルから読み直す。
   var WORK_MAX_EDGE = 2048;
   var THUMB_MAX_EDGE = 200;
 
@@ -29,8 +28,8 @@
   var renderQueued = false;
 
   /*
-   * 書き出しの結果を持っておく。ダウンロードはここからするだけなので待たされない。
-   * 設定や写真を変えたら中身は古くなるので捨てる（results = null）。
+   * 書き出しの結果を保持する。ダウンロードはここから取るだけなので待たされない。
+   * 設定や写真を変えたら古くなるので捨てる（results = null）。
    */
   var results = null;
   var rendering = false;
@@ -56,7 +55,7 @@
         }
       }
     } catch (err) {
-      /* localStorage が使えない環境でも動かす */
+      /* localStorage が使えなくても動かす */
     }
     return base;
   }
@@ -87,9 +86,8 @@
 
   // ---------------------------------------------------------------- 描画
 
-  // 連続した設定変更を1回の描画にまとめる。requestAnimationFrame ではなく
-  // setTimeout を使うのは、タブが背面にあると rAF が止まって描き直しも
-  // 書き出しも進まなくなるため。
+  // 連続した設定変更を1回の描画にまとめる。rAF ではなく setTimeout を使うのは、
+  // タブが背面だと rAF が止まり、描き直しも書き出しも進まなくなるため。
   function scheduleRender() {
     if (renderQueued) return;
     renderQueued = true;
@@ -123,7 +121,7 @@
     if (!results) return;
     results = null;
     syncActions();
-    setStatus('設定が変わった。書き出し直してください', true);
+    setStatus('設定が変わりました。もう一度書き出してください', true);
   }
 
   // ---------------------------------------------------------------- 読み込み
@@ -138,9 +136,8 @@
 
   /*
    * ファイルをビットマップにする。maxEdge を渡すと、その長辺に収まるよう
-   * デコードの段階で縮小する（フル解像度をメモリに広げずに済む）。
-   * resizeWidth 未対応のブラウザではフルサイズが返ってくるが、描画側が
-   * 段階縮小するので結果は変わらない。
+   * デコード時に縮小する（フル解像度をメモリに広げずに済む）。
+   * resizeWidth 非対応のブラウザはフルサイズを返すが、描画側が段階縮小するので結果は同じ。
    */
   async function decode(file, maxEdge, natural) {
     var options = { imageOrientation: 'from-image' };
@@ -193,7 +190,7 @@
         var buffer = await file.arrayBuffer();
         var exif = window.BF_EXIF.read(buffer);
 
-        // JPEG ならヘッダから実寸が判るので、はじめから縮小してデコードできる。
+        // JPEG ならヘッダから実寸が判るので最初から縮小してデコードできる。
         // 判らない形式（PNG など）だけ一度フルで読んで実寸を取る。
         var natural = window.BF_EXIF.readSize(buffer, exif);
         var work;
@@ -221,7 +218,7 @@
           override: null,
         });
       } catch (err) {
-        setStatus(file.name + ' は読み込めなかった');
+        setStatus(file.name + ' を読み込めませんでした');
       }
     }
 
@@ -263,7 +260,7 @@
       li.className = 'thumb' + (item.id === selectedId ? ' is-selected' : '');
       li.title = item.name;
 
-      // 元ファイルを <img> で出すと 8MB の JPEG を毎回フルでデコードすることになるので、
+      // 元ファイルを <img> で出すと 8MB の JPEG を毎回フルでデコードすることになる。
       // 読み込み時に作った小さなビットマップを描いて使う。
       var thumb = document.createElement('canvas');
       thumb.width = item.thumb.width;
@@ -274,7 +271,7 @@
       if (item.override) {
         var badge = document.createElement('span');
         badge.className = 'thumb-badge';
-        badge.textContent = '個別';
+        badge.textContent = 'この写真のみ';
         li.appendChild(badge);
       }
 
@@ -465,8 +462,8 @@
       s.text.secondaryColor = el.value;
     });
 
-    // スライダーを初期値に戻す。↺ ボタンか、スライダーのダブルクリックで。
-    // 値を入れて input を発火させれば、上の bind がそのまま設定に反映してくれる。
+    // スライダーを初期値に戻す。↺ ボタンかダブルクリックで。
+    // 値を入れて input を発火させれば、上の bind がそのまま設定に反映する。
     var defaults = window.BF_DEFAULT_SETTINGS;
     var resetTargets = {
       outerPct: defaults.outerPct,
@@ -618,9 +615,9 @@
   }
 
   /*
-   * 書き出しは、プレビュー用の作業コピーではなく元ファイルから読み直す。
-   * しかもレイアウトで決まった写真の寸法ちょうどでデコードするので、
-   * 元画素から1回だけリサンプルされることになり、これが一番劣化が少ない。
+   * 書き出しはプレビュー用の作業コピーではなく元ファイルから読み直す。
+   * しかもレイアウトで決まった寸法ちょうどでデコードするので、
+   * 元画素から1回だけリサンプルされ、これが一番劣化が少ない。
    */
   async function renderItem(canvas, item) {
     var s = effective(item);
@@ -628,7 +625,7 @@
     var layout = window.BF_RENDER.computeLayout(s, item, lines);
     var rect = layout.photoRect;
 
-    // 作業コピー（長辺 2048）から縮めると縮小が2回かかって少し眠くなる。
+    // 作業コピー（長辺 2048）から縮めると縮小が2回かかって甘くなる。
     // 書き出しでは元ファイルから必要な寸法ちょうどでデコードして1回で済ませる。
     var temporary = null;
     try {
@@ -654,7 +651,7 @@
 
   /*
    * 全部まとめて書き出す。時間がかかるので進行状況を出し、途中で止められるようにする。
-   * ここで作った結果はダウンロードするまで持っておく。
+   * 結果はダウンロードするまで保持する。
    */
   async function renderAll() {
     if (rendering || !items.length) return;
@@ -688,7 +685,7 @@
         used[result.name] = (used[result.name] || 0) + 1;
         made.set(items[i].id, { blob: result.blob, name: name });
       } catch (err) {
-        setStatus(items[i].name + ' の書き出しに失敗した');
+        setStatus(items[i].name + ' の書き出しに失敗しました');
       }
 
       showProgress(i + 1, items.length, items[i].name);
@@ -699,14 +696,14 @@
 
     if (cancelRequested) {
       results = null;
-      setStatus('中止した（' + made.size + '枚まで書き出し済みだが破棄した）');
+      setStatus('中止しました（' + made.size + '枚まで書き出しましたが破棄しました）');
     } else {
       results = made;
       var bytes = 0;
       made.forEach(function (r) {
         bytes += r.blob.size;
       });
-      setStatus(made.size + '枚 書き出し済み・合計 ' + (Math.round((bytes / 1048576) * 10) / 10) + 'MB');
+      setStatus(made.size + '枚を書き出しました（合計  ' + (Math.round((bytes / 1048576) * 10) / 10) + 'MB）');
     }
     syncActions();
   }
@@ -715,7 +712,7 @@
     var result = results && results.get(selectedId);
     if (!result) return;
     download(result.blob, result.name);
-    setStatus('保存した: ' + result.name);
+    setStatus('保存しました: ' + result.name);
   }
 
   async function saveZip() {
@@ -745,7 +742,7 @@
       pad(now.getMinutes());
 
     download(window.BF_ZIP.build(entries), 'deckleframe-' + stamp + '.zip');
-    setStatus(entries.length + ' 枚を ZIP に保存した');
+    setStatus(entries.length + ' 枚をZIPに保存しました');
   }
 
   // ---------------------------------------------------------------- 起動

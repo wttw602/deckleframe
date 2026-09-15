@@ -3,18 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DeckleFrame</title>
+    <title>Deckle</title>
     <link rel="stylesheet" href="fonts.css" />
     <link rel="stylesheet" href="app.css" />
     <script src="js/theme.js"></script>
   </head>
   <body>
     <header class="topbar">
-      <h1>DeckleFrame</h1>
-      <div class="theme-switch" role="group" aria-label="画面の明るさ">
-        <button type="button" data-theme-set="light" aria-pressed="false">明室</button>
-        <span aria-hidden="true">/</span>
-        <button type="button" data-theme-set="dark" aria-pressed="false">暗室</button>
+      <h1>Deckle</h1>
+      <div class="topbar-tools">
+        <button id="openTutorial" type="button" class="link-btn">使い方</button>
+        <div class="theme-switch" role="group" aria-label="表示テーマ">
+          <button type="button" data-theme-set="light" aria-pressed="false">明室</button>
+          <span aria-hidden="true">/</span>
+          <button type="button" data-theme-set="dark" aria-pressed="false">暗室</button>
+        </div>
       </div>
     </header>
 
@@ -23,7 +26,7 @@
       <section class="pane pane-files">
         <div id="dropzone" class="dropzone">
           <p class="dropzone-title">写真を追加</p>
-          <p class="dropzone-sub">ドロップ、またはクリック</p>
+          <p class="dropzone-sub">ドロップ／クリックで選択</p>
           <input id="fileInput" type="file" accept="image/*" multiple hidden />
         </div>
         <div class="files-head">
@@ -31,13 +34,13 @@
           <button id="clearAll" type="button" class="link-btn" hidden>すべて外す</button>
         </div>
         <ul id="thumbs" class="thumbs"></ul>
-        <p class="note">写真はこのブラウザの外に送られません</p>
+        <p class="note">写真はブラウザの外に出ません</p>
       </section>
 
       <!-- 中央: プレビュー -->
       <section class="pane pane-preview">
         <div id="previewEmpty" class="preview-empty">
-          <p>写真を追加すると、ここに仕上がりが出ます</p>
+          <p>写真を追加すると、ここにプレビューが表示されます</p>
         </div>
         <div id="previewWrap" class="preview-wrap" hidden>
           <canvas id="preview"></canvas>
@@ -99,7 +102,7 @@
               <output id="innerPctVal" class="unit"></output>
               <button type="button" class="reset-btn" data-reset="innerPct" title="初期値に戻す">↺</button>
             </label>
-            <button id="swapColors" type="button" class="wide-btn">内枠と外枠の色を入れ替え</button>
+            <button id="swapColors" type="button" class="wide-btn">内枠と外枠の色を入れ替える</button>
           </fieldset>
 
           <fieldset class="group">
@@ -130,8 +133,7 @@
 
           <fieldset class="group" id="textFields">
             <legend>この写真の文字</legend>
-            <!-- チェックボックスと入力欄をひとつの label で囲むと、入力欄を
-                 クリックしただけでチェックが切り替わってしまうので分けている。 -->
+            <!-- label で囲むと入力欄クリックでチェックが動くので分けている。 -->
             <div class="row stack">
               <label class="row-head">
                 <input id="showCaption" type="checkbox" />
@@ -160,7 +162,7 @@
               </label>
               <input id="exifSecondary" type="text" placeholder="読み込むと自動で入ります" autocomplete="off" />
             </div>
-            <button id="resetExif" type="button" class="wide-btn">EXIF から入れ直す</button>
+            <button id="resetExif" type="button" class="wide-btn">EXIFを読み込み直す</button>
           </fieldset>
 
           <fieldset class="group">
@@ -197,7 +199,7 @@
             <input id="overrideToggle" type="checkbox" disabled />
             <span>この写真だけ設定を上書き</span>
           </label>
-          <p class="hint">オフのときは、全部の写真に同じ設定が効きます</p>
+          <p class="hint">オフのときは、全写真に同じ設定が適用されます</p>
         </div>
       </section>
     </main>
@@ -210,9 +212,46 @@
       </div>
       <span id="status" class="status" role="status"></span>
       <button id="renderAll" type="button" class="primary" disabled>書き出す</button>
-      <button id="saveOne" type="button" disabled>この1枚をダウンロード</button>
-      <button id="saveZip" type="button" disabled>ZIP をダウンロード</button>
+      <button id="saveOne" type="button" disabled>この写真をダウンロード</button>
+      <button id="saveZip" type="button" disabled>まとめてダウンロード（ZIP）</button>
     </footer>
+
+    <!-- 初回の使い方案内。文言はここを直接書き換える。
+         .tutorial-step を増減すればステップ数もそのまま変わる。 -->
+    <dialog id="tutorial" class="tutorial" aria-label="使い方">
+      <div class="tutorial-body">
+        <p id="tutorialCount" class="tutorial-count"></p>
+
+        <section class="tutorial-step">
+          <h2>Deckle へようこそ</h2>
+          <p>写真に枠と余白を付けて、Instagram や X に適したサイズで書き出すアプリです。</p>
+          <p>写真はこのブラウザ内で処理され、デバイスの外に送信されることはありません。</p>
+        </section>
+
+        <section class="tutorial-step" hidden>
+          <h2>写真を追加</h2>
+          <p>左の欄にドロップするか、クリックすることでも写真選択ができます。複数選択も可能です。</p>
+        </section>
+
+        <section class="tutorial-step" hidden>
+          <h2>枠と文字を決める</h2>
+          <p>右の「枠」タブで出力サイズと枠の色・太さを、「文字」タブでキャプションや EXIF による文字入れを行うことができます。</p>
+          <p>設定は全部の写真に適用されます。1枚だけ変えたいときは「この写真だけ設定を上書き」のチェックボックスにチェックを入れてください。</p>
+        </section>
+
+        <section class="tutorial-step" hidden>
+          <h2>書き出して保存</h2>
+          <p>「書き出す」を押したら、1枚ずつか ZIP でダウンロードできます。</p>
+          <p>この案内は右上の「使い方」からまた開くことができます。</p>
+        </section>
+
+        <div class="tutorial-actions">
+          <button id="tutorialSkip" type="button" class="link-btn">スキップ</button>
+          <button id="tutorialPrev" type="button">戻る</button>
+          <button id="tutorialNext" type="button" class="primary">次へ</button>
+        </div>
+      </div>
+    </dialog>
 
     <script src="js/presets.js"></script>
     <script src="js/exif.js"></script>
@@ -220,5 +259,6 @@
     <script src="js/render.js"></script>
     <script src="js/zip.js"></script>
     <script src="js/app.js"></script>
+    <script src="js/tutorial.js"></script>
   </body>
 </html>
