@@ -52,8 +52,11 @@
   }
 
   /*
-   * entries: [{ name: string, data: Uint8Array }]
-   * 返り値: Blob
+   * entries: [{ name: string, blob: Blob, crc: number }]
+   * crc は書き出し時に1枚ずつ計算しておいたものを受け取る。ここで全ファイルを
+   * メモリに読み込むと、原寸の写真が何十枚もあるときに一気に数GBを抱えてしまうため。
+   * 返り値: Blob（中身の Blob をつなぐだけなので、大きくてもメモリに展開しない）
+   * ZIP64 には対応していないので、1つの ZIP は 4GB 未満に収めること。
    */
   function build(entries, now) {
     var stamp = dosDateTime(now || new Date());
@@ -64,8 +67,8 @@
 
     entries.forEach(function (entry) {
       var name = encoder.encode(entry.name);
-      var data = entry.data;
-      var crc = crc32(data);
+      var size = entry.blob.size;
+      var crc = entry.crc;
 
       var local = writer(30 + name.length);
       local.u32(0x04034b50);
@@ -75,13 +78,13 @@
       local.u16(stamp.time);
       local.u16(stamp.date);
       local.u32(crc);
-      local.u32(data.length);
-      local.u32(data.length);
+      local.u32(size);
+      local.u32(size);
       local.u16(name.length);
       local.u16(0);
       local.raw(name);
 
-      parts.push(local.bytes, data);
+      parts.push(local.bytes, entry.blob);
 
       var cd = writer(46 + name.length);
       cd.u32(0x02014b50);
@@ -92,8 +95,8 @@
       cd.u16(stamp.time);
       cd.u16(stamp.date);
       cd.u32(crc);
-      cd.u32(data.length);
-      cd.u32(data.length);
+      cd.u32(size);
+      cd.u32(size);
       cd.u16(name.length);
       cd.u16(0); // extra
       cd.u16(0); // comment
@@ -104,7 +107,7 @@
       cd.raw(name);
       central.push(cd.bytes);
 
-      offset += local.bytes.length + data.length;
+      offset += local.bytes.length + size;
     });
 
     var centralSize = central.reduce(function (sum, b) {
@@ -124,5 +127,5 @@
     return new Blob(parts.concat(central, [end.bytes]), { type: 'application/zip' });
   }
 
-  global.BF_ZIP = { build: build };
+  global.BF_ZIP = { build: build, crc32: crc32 };
 })(window);

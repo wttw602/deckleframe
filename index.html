@@ -13,6 +13,11 @@
       <h1>Deckle</h1>
       <div class="topbar-tools">
         <button id="openTutorial" type="button" class="link-btn">使い方</button>
+        <label class="switch" title="写真を縮めず元の画素のまま置き、枠と余白を外側に足して書き出します。出力サイズは 3:2・5:4・正方形 から選びます。大きな写真では時間がかかり、スマホでは失敗することがあります。">
+          <input id="fullRes" type="checkbox" role="switch" />
+          <span class="switch-track" aria-hidden="true"></span>
+          <span>原寸モード</span>
+        </label>
         <div class="theme-switch" role="group" aria-label="表示テーマ">
           <button type="button" data-theme-set="light" aria-pressed="false">明室</button>
           <span aria-hidden="true">/</span>
@@ -212,6 +217,7 @@
       </div>
       <span id="status" class="status" role="status"></span>
       <button id="renderAll" type="button" class="primary" disabled>書き出す</button>
+      <button id="saveFolder" type="button" hidden disabled>フォルダに書き出す</button>
       <button id="saveOne" type="button" disabled>この写真をダウンロード</button>
       <button id="saveZip" type="button" disabled>まとめてダウンロード（ZIP）</button>
     </footer>

@@ -10,6 +10,13 @@
   var WORK_MAX_EDGE = 2048;
   var THUMB_MAX_EDGE = 200;
 
+  // プレビューはこの長辺までに縮めて描く。原寸モードでは出力が数千px四方になるため。
+  var PREVIEW_MAX_EDGE = 2048;
+
+  // 1つの ZIP をこの大きさまでに抑え、超えるぶんは別の ZIP に分ける。
+  // ZIP64 を使わない形式は 4GB を超えられず、ブラウザも巨大な1ファイルの保存でつまずきやすい。
+  var ZIP_PART_BYTES = 2 * 1024 * 1024 * 1024;
+
   var $ = function (id) {
     return document.getElementById(id);
   };
@@ -22,6 +29,8 @@
    * item.text: キャプションと EXIF 文字列。これは常に写真ごとに持つ。
    */
   var settings = loadSettings();
+  // 保存済みの設定でモードと出力サイズが食い違っていても、ここで揃えておく
+  setFullRes(settings, !!settings.fullRes);
   var items = [];
   var selectedId = null;
   var nextId = 1;
@@ -105,8 +114,10 @@
       $('outputSize').textContent = '';
       return;
     }
-    var layout = window.BF_RENDER.renderToCanvas($('preview'), item, effective(item), item.text);
-    $('outputSize').textContent = layout.W + ' × ' + layout.H + ' px';
+    var layout = window.BF_RENDER.renderToCanvas($('preview'), item, effective(item), item.text, {
+      maxEdge: PREVIEW_MAX_EDGE,
+    });
+    $('outputSize').textContent = layout.W + ' × ' + layout.H + ' px' + (effective(item).fullRes ? '（原寸）' : '');
   }
 
   /* 設定を変えたときの共通後処理。 */
@@ -303,6 +314,32 @@
 
   // ---------------------------------------------------------------- 右ペイン
 
+  /*
+   * 原寸モードを切り替える。原寸モードで選べるのは比率だけのプリセット（ratioOnly）だけなので、
+   * それ以外を選んでいたら、前回原寸モードで使っていた比率に切り替える。
+   */
+  function setFullRes(s, on) {
+    var byId = window.BF_PRESETS_BY_ID;
+    var current = byId[s.presetId];
+    if (on && !(current && current.ratioOnly)) {
+      var last = byId[s.fullResPresetId];
+      s.presetId = last && last.ratioOnly ? s.fullResPresetId : 'ratio-3x2';
+    }
+    // 原寸モードを抜けるときは、そこで使っていた比率を次回のために控える
+    if (!on && s.fullRes && current && current.ratioOnly) s.fullResPresetId = s.presetId;
+    s.fullRes = on;
+  }
+
+  // 比率だけのプリセットは、写真の向きに合わせて縦横が入れ替わることを添える。
+  function presetMeta(preset, fullRes) {
+    if (preset.ratioOnly) {
+      var turn = preset.w === preset.h ? '' : '（縦位置の写真は ' + preset.h + ':' + preset.w + '）';
+      return preset.ratio + turn + (fullRes ? '' : ' · 長辺指定');
+    }
+    if (!preset.w) return preset.ratio;
+    return preset.ratio + ' · ' + preset.w + '×' + preset.h;
+  }
+
   function buildPresetList() {
     var wrap = $('presetList');
     var lastGroup = null;
@@ -327,7 +364,7 @@
 
       var meta = document.createElement('span');
       meta.className = 'preset-meta';
-      meta.textContent = preset.w ? preset.ratio + ' · ' + preset.w + '×' + preset.h : preset.ratio;
+      meta.textContent = presetMeta(preset, false);
 
       btn.appendChild(label);
       btn.appendChild(meta);
@@ -350,8 +387,14 @@
       var isActive = btn.dataset.id === s.presetId;
       btn.classList.toggle('is-active', isActive);
       btn.setAttribute('aria-pressed', String(isActive));
+      var preset = window.BF_PRESETS_BY_ID[btn.dataset.id];
+      // 原寸モードで選べるのは比率だけのプリセットだけ（SNS 向けのピクセル数は意味がなくなるため）
+      btn.disabled = !!s.fullRes && !preset.ratioOnly;
+      btn.querySelector('.preset-meta').textContent = presetMeta(preset, s.fullRes);
     });
-    $('longEdgeRow').hidden = s.presetId !== 'original';
+    var current = window.BF_PRESETS_BY_ID[s.presetId];
+    // 長辺の指定は「元比率のまま」と比率だけのプリセットで使う。原寸モードでは写真の大きさで決まる
+    $('longEdgeRow').hidden = !!s.fullRes || !(s.presetId === 'original' || (current && current.ratioOnly));
     $('longEdge').value = s.longEdge;
 
     $('outerColor').value = s.outerColor;
@@ -366,6 +409,7 @@
     $('quality').value = s.quality;
     $('qualityVal').value = Math.round(s.quality * 100) + '%';
     $('qualityRow').hidden = s.format !== 'jpeg';
+    $('fullRes').checked = !!settings.fullRes;
 
     $('textEnabled').checked = t.enabled;
     $('showCaption').checked = t.showCaption;
@@ -429,6 +473,18 @@
     });
     bind('quality', 'input', function (s, el) {
       s.quality = Number(el.value);
+    });
+    // 原寸モードは書き出し全体のモードなので、写真ごとの上書き設定にも同じ値を揃える。
+    $('fullRes').addEventListener('change', function () {
+      var on = $('fullRes').checked;
+      setFullRes(settings, on);
+      items.forEach(function (item) {
+        if (item.override) setFullRes(item.override, on);
+      });
+      persist();
+      syncControls();
+      invalidate();
+      scheduleRender();
     });
 
     bind('textEnabled', 'change', function (s, el) {
@@ -585,6 +641,7 @@
   function syncActions() {
     var ready = !!results && !rendering;
     $('renderAll').disabled = !items.length || rendering;
+    $('saveFolder').disabled = !items.length || rendering;
     $('saveOne').disabled = !ready || !selected() || !results.has(selectedId);
     $('saveZip').disabled = !ready || !results.size;
     $('renderAll').textContent = results ? '書き出し直す' : '書き出す';
@@ -609,9 +666,10 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
+    // 大きなファイルは保存が始まるまで少しかかることがあるので、長めに待ってから手放す
     setTimeout(function () {
       URL.revokeObjectURL(url);
-    }, 1000);
+    }, 60000);
   }
 
   /*
@@ -631,13 +689,17 @@
     try {
       temporary = await decode(item.file, Math.max(rect.w, rect.h), item);
     } catch (err) {
-      /* 読み直せなければ作業コピーで妥協する */
+      // 原寸モードで縮小済みの作業コピーを引き伸ばしても意味がないので、失敗として扱う
+      if (s.fullRes) throw new Error('canvas-too-large');
+      /* それ以外は作業コピーで妥協する */
     }
     var source = temporary || item.source;
 
     try {
       window.BF_RENDER.renderToCanvas(canvas, { width: item.width, height: item.height, source: source }, s, item.text);
       var blob = await canvasToBlob(canvas, s);
+      // 端末の上限を超える大きさの canvas は、エラーにならず空の結果を返すことがある
+      if (!blob) throw new Error('canvas-too-large');
       // 元ファイルの撮影情報を書き戻す（canvas を通すと消えてしまうため）
       blob = await window.BF_JPEG.attachExif(blob, item.exifSegment, {
         width: canvas.width,
@@ -651,18 +713,21 @@
 
   /*
    * 全部まとめて書き出す。時間がかかるので進行状況を出し、途中で止められるようにする。
-   * 結果はダウンロードするまで保持する。
+   * folder を渡すと、1枚できるたびにそのフォルダへ保存して手元には残さない
+   * （原寸モードでもメモリに溜まらない）。渡さなければ結果を保持し、あとからダウンロードする。
    */
-  async function renderAll() {
+  async function renderAll(folder) {
     if (rendering || !items.length) return;
     rendering = true;
     cancelRequested = false;
     results = null;
     syncActions();
 
-    var canvas = document.createElement('canvas');
     var made = new Map();
     var used = {};
+    var saved = 0;
+    var failed = 0;
+    var tooLarge = false;
 
     showProgress(0, items.length, '');
     for (var i = 0; i < items.length; i++) {
@@ -674,18 +739,28 @@
         setTimeout(r, 0);
       });
 
+      // 1枚ごとに新しい canvas を使う。端末の上限を超える大きさで失敗した canvas を使い回すと、
+      // 次の写真が中身のないまま書き出されてしまうため。
+      var canvas = document.createElement('canvas');
       try {
         var result = await renderItem(canvas, items[i]);
-        // 同じ名前が出たら連番を足す
-        var name = result.name;
-        if (used[name]) {
-          var dot = name.lastIndexOf('.');
-          name = name.slice(0, dot) + '-' + used[result.name] + name.slice(dot);
+        var name = uniqueName(result.name, used);
+        if (folder) {
+          await saveToFolder(folder, result.blob, name);
+          saved++;
+        } else {
+          // ZIP 用の CRC はここで1枚ずつ計算しておく。
+          // まとめて保存するときに、全部の写真を一度にメモリへ読み込まずに済む。
+          var bytes = new Uint8Array(await result.blob.arrayBuffer());
+          made.set(items[i].id, { blob: result.blob, name: name, crc: window.BF_ZIP.crc32(bytes) });
         }
-        used[result.name] = (used[result.name] || 0) + 1;
-        made.set(items[i].id, { blob: result.blob, name: name });
       } catch (err) {
-        setStatus(items[i].name + ' の書き出しに失敗しました');
+        failed++;
+        if (err && err.message === 'canvas-too-large') tooLarge = true;
+      } finally {
+        // 原寸の出力は1枚で数百MBの canvas になるので、使い終わったらすぐ手放す
+        canvas.width = 0;
+        canvas.height = 0;
       }
 
       showProgress(i + 1, items.length, items[i].name);
@@ -694,18 +769,68 @@
     hideProgress();
     rendering = false;
 
-    if (cancelRequested) {
+    var failure = failed
+      ? '（' + failed + '枚は失敗しました' + (tooLarge ? '。この端末で扱える大きさを超えています' : '') + '）'
+      : '';
+
+    if (folder) {
+      setStatus((cancelRequested ? '中止しました。' : '') + saved + '枚をフォルダに保存しました' + failure);
+    } else if (cancelRequested) {
       results = null;
       setStatus('中止しました（' + made.size + '枚まで書き出しましたが破棄しました）');
     } else {
       results = made;
-      var bytes = 0;
+      var total = 0;
       made.forEach(function (r) {
-        bytes += r.blob.size;
+        total += r.blob.size;
       });
-      setStatus(made.size + '枚を書き出しました（合計  ' + (Math.round((bytes / 1048576) * 10) / 10) + 'MB）');
+      setStatus(made.size + '枚を書き出しました（合計 ' + (Math.round((total / 1048576) * 10) / 10) + 'MB）' + failure);
     }
     syncActions();
+  }
+
+  /* 同じ名前が出たら連番を足す。 */
+  function uniqueName(name, used) {
+    var count = used[name] || 0;
+    used[name] = count + 1;
+    if (!count) return name;
+    var dot = name.lastIndexOf('.');
+    return name.slice(0, dot) + '-' + count + name.slice(dot);
+  }
+
+  async function fileExists(folder, name) {
+    try {
+      await folder.getFileHandle(name);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  /* フォルダに保存する。同じ名前のファイルがすでにあれば上書きせず、連番を足す。 */
+  async function saveToFolder(folder, blob, name) {
+    var dot = name.lastIndexOf('.');
+    var candidate = name;
+    for (var n = 1; await fileExists(folder, candidate); n++) {
+      candidate = name.slice(0, dot) + '-' + n + name.slice(dot);
+    }
+    var handle = await folder.getFileHandle(candidate, { create: true });
+    var writable = await handle.createWritable();
+    await writable.write(blob);
+    await writable.close();
+  }
+
+  /* 保存先のフォルダを選ばせてから、1枚ずつ書き出してはそこへ保存する。 */
+  async function exportToFolder() {
+    if (rendering || !items.length) return;
+    var folder;
+    try {
+      // クリック直後でないと拒否されるので、ほかの処理より先に開く
+      folder = await window.showDirectoryPicker({ id: 'deckle-export', mode: 'readwrite' });
+    } catch (err) {
+      return; // 選ぶのをやめた
+    }
+    renderAll(folder);
   }
 
   function saveOne() {
@@ -715,18 +840,19 @@
     setStatus('保存しました: ' + result.name);
   }
 
-  async function saveZip() {
+  function saveZip() {
     if (!results || !results.size) return;
 
-    var entries = [];
-    var list = [];
+    var parts = [[]];
+    var partBytes = 0;
     results.forEach(function (r) {
-      list.push(r);
+      if (partBytes && partBytes + r.blob.size > ZIP_PART_BYTES) {
+        parts.push([]);
+        partBytes = 0;
+      }
+      parts[parts.length - 1].push({ name: r.name, blob: r.blob, crc: r.crc });
+      partBytes += r.blob.size;
     });
-
-    for (var i = 0; i < list.length; i++) {
-      entries.push({ name: list[i].name, data: new Uint8Array(await list[i].blob.arrayBuffer()) });
-    }
 
     // ファイル名の日時はローカル時刻で（toISOString は UTC になってしまう）。
     var now = new Date();
@@ -741,8 +867,11 @@
       pad(now.getHours()) +
       pad(now.getMinutes());
 
-    download(window.BF_ZIP.build(entries), 'deckleframe-' + stamp + '.zip');
-    setStatus(entries.length + ' 枚をZIPに保存しました');
+    parts.forEach(function (entries, i) {
+      var suffix = parts.length > 1 ? '-' + (i + 1) : '';
+      download(window.BF_ZIP.build(entries), 'deckleframe-' + stamp + suffix + '.zip');
+    });
+    setStatus(results.size + ' 枚をZIPに保存しました' + (parts.length > 1 ? '（' + parts.length + '個に分割）' : ''));
   }
 
   // ---------------------------------------------------------------- 起動
@@ -795,7 +924,13 @@
       scheduleRender();
     });
 
-    $('renderAll').addEventListener('click', renderAll);
+    // click のイベントオブジェクトが folder 引数に入らないよう、包んで呼ぶ
+    $('renderAll').addEventListener('click', function () {
+      renderAll();
+    });
+    // フォルダ保存は File System Access API がある環境（Chrome / Edge など）だけ
+    $('saveFolder').hidden = typeof window.showDirectoryPicker !== 'function';
+    $('saveFolder').addEventListener('click', exportToFolder);
     $('cancelRender').addEventListener('click', function () {
       cancelRequested = true;
     });

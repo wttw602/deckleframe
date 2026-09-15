@@ -4,14 +4,55 @@
 
   var FONT_STACK = 'Inter, "Segoe UI", Arial, sans-serif';
 
-  var BASE_FONT_RATIO = 0.022; // 短辺に対する基準フォントサイズ
+  var BASE_FONT_RATIO = 0.022; // 写真の短辺に対する基準フォントサイズ
   var LINE_HEIGHT_RATIO = 1.35;
   var LINE_GAP_RATIO = 0.25;
   var BAND_PADDING_RATIO = 1.2; // 文字帯の上下パディング合計（フォントサイズ比）
-  var FRAME_MAX_RATIO = 0.45; // 外枠＋内枠が短辺のこれ以上を食わないようにする
+  var FRAME_MAX_RATIO = 0.45; // 外枠＋内枠が写真の短辺のこれ以上を食わないようにする
 
   function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function gcd(a, b) {
+    while (b) {
+      var t = b;
+      b = a % b;
+      a = t;
+    }
+    return a;
+  }
+
+  function clampLongEdge(settings) {
+    return Math.max(320, Math.min(8192, settings.longEdge || 2048));
+  }
+
+  /*
+   * 出力 W×H の中に置いたときの写真の短辺を求める。枠の太さも文字帯の高さもこの長さに
+   * 比例するので、「写真＋枠＋文字帯がちょうど収まる」大きさを式で解く。
+   * 写真の短辺を s、枠を F·s、文字帯を D·s、写真の縦横比を r とすると、横位置の写真なら
+   *   幅: r·s + 2F·s ≤ W    高さ: s + 2F·s + D·s ≤ H
+   * を満たす最大の s。縦位置なら短辺が幅になるので、幅と高さの式が入れ替わる。
+   */
+  function fittedShortEdge(W, H, photo, settings, lines) {
+    var F = Math.min(FRAME_MAX_RATIO, (clamp(settings.outerPct, 0, 15) + clamp(settings.innerPct, 0, 3)) / 100);
+    var font = BASE_FONT_RATIO * ((settings.text && settings.text.sizeScale) || 1);
+    var D = lines.length
+      ? font * (lines.length * LINE_HEIGHT_RATIO + (lines.length - 1) * LINE_GAP_RATIO + BAND_PADDING_RATIO)
+      : 0;
+    var r = photo.width / photo.height;
+    var s = r >= 1
+      ? Math.min(W / (r + 2 * F), H / (1 + 2 * F + D))
+      : Math.min(W / (1 + 2 * F), H / (1 / r + 2 * F + D));
+    return Math.max(1, Math.floor(s));
+  }
+
+  /* プリセットの縦横比。比率だけのプリセットは写真の向きに合わせて縦横を入れ替える。 */
+  function orientedRatio(preset, photo) {
+    if (preset.ratioOnly && (preset.w - preset.h) * (photo.width - photo.height) < 0) {
+      return { w: preset.h, h: preset.w };
+    }
+    return { w: preset.w, h: preset.h };
   }
 
   /* '#rrggbb' の相対輝度。文字色の自動判定に使う。 */
@@ -53,22 +94,39 @@
    * 固定プリセットは出力サイズが先に決まり、内側に文字帯を確保して
    * 残りに写真を contain させる。'original' は写真の大きさが先に決まり、
    * 枠と文字帯を外に足した結果が出力サイズになる。
+   * どの場合も、枠の太さと文字の大きさは出力の中の写真の短辺（base）に比例する。
    */
   function computeLayout(settings, photo, lines) {
     var preset = global.BF_PRESETS_BY_ID[settings.presetId] || global.BF_PRESETS_BY_ID['ig-4x5'];
     var fixed = preset.w != null;
+    var ratio = orientedRatio(preset, photo);
+    // 原寸モード: 写真を縮めずにそのまま置き、枠と余白を外側に足す。プリセットは比率だけを使う。
+    var fullRes = !!settings.fullRes;
 
     var W, H, base;
     var photoW = 0;
     var photoH = 0;
 
-    if (fixed) {
-      W = preset.w;
-      H = preset.h;
-      base = Math.min(W, H);
+    if (fullRes) {
+      photoW = photo.width;
+      photoH = photo.height;
+      base = Math.min(photoW, photoH);
+    } else if (fixed) {
+      if (preset.ratioOnly) {
+        // 長辺を指定の長さに合わせ、比率がきっちり合うよう比率の倍数に切り捨てる
+        var unit = Math.max(1, Math.floor(clampLongEdge(settings) / Math.max(ratio.w, ratio.h)));
+        W = ratio.w * unit;
+        H = ratio.h * unit;
+      } else {
+        W = preset.w;
+        H = preset.h;
+      }
+      // 枠と文字は、出力の短辺ではなく中に置いた写真の短辺に比例させる。出力の短辺を基準にすると、
+      // 比率や原寸モードを切り替えたときに写真に対する文字の大きさが大きく変わってしまうため。
+      base = fittedShortEdge(W, H, photo, settings, lines);
     } else {
       // 長辺が settings.longEdge になるよう写真を縮める（拡大はしない）。
-      var longEdge = Math.max(320, Math.min(8192, settings.longEdge || 2048));
+      var longEdge = clampLongEdge(settings);
       var scale = Math.min(1, longEdge / Math.max(photo.width, photo.height));
       photoW = Math.max(1, Math.round(photo.width * scale));
       photoH = Math.max(1, Math.round(photo.height * scale));
@@ -93,7 +151,21 @@
       ? Math.round(lines.length * lineHeight + (lines.length - 1) * gap + fontPx * BAND_PADDING_RATIO)
       : 0;
 
-    if (fixed) {
+    if (fullRes) {
+      var minW = photoW + frame * 2;
+      var minH = photoH + frame * 2 + bandPx;
+      if (fixed) {
+        // 比率を整数比（4:5 など）に直し、両辺が最小寸法に届く最小の倍数にする。
+        // こうすると出力の比率が1pxもずれない。
+        var g = gcd(ratio.w, ratio.h);
+        var k = Math.max(Math.ceil(minW / (ratio.w / g)), Math.ceil(minH / (ratio.h / g)));
+        W = (ratio.w / g) * k;
+        H = (ratio.h / g) * k;
+      } else {
+        W = minW;
+        H = minH;
+      }
+    } else if (fixed) {
       // 文字帯が育ちすぎて写真の置き場がなくならないようにする。
       bandPx = Math.min(bandPx, Math.max(0, H - frame * 2 - Math.round(base * 0.15)));
     } else {
@@ -107,7 +179,15 @@
     var areaH = H - frame * 2 - bandPx;
 
     var rect;
-    if (fixed) {
+    if (fullRes) {
+      // 座標を整数にして等倍で置く。小数の位置に描くと補間がかかり、画素がにじむ。
+      rect = {
+        x: areaX + Math.floor((areaW - photoW) / 2),
+        y: areaY + Math.floor((areaH - photoH) / 2),
+        w: photoW,
+        h: photoH,
+      };
+    } else if (fixed) {
       var fit = Math.min(areaW / photo.width, areaH / photo.height);
       var w = Math.max(1, Math.round(photo.width * fit));
       var h = Math.max(1, Math.round(photo.height * fit));
@@ -222,24 +302,33 @@
   }
 
   /*
-   * canvas に1枚描く。canvas は出力の実寸にリサイズされる。
+   * canvas に1枚描く。canvas は出力の実寸にリサイズされる
+   * （options.maxEdge を渡したときは、その長辺に収まるよう縮めた大きさ）。
    *
    * 描く順番が肝心。まず全面を外枠色（＝余白の色）で塗り、
    * 内枠は写真矩形を太さぶん外に広げた矩形として塗る。
    * こうすると内枠は常に写真の縁に張り付き、比率差で余った領域は全部外枠色になる。
    * 逆に内枠色で塗ると、細いはずのラインが太い帯に化ける。
    */
-  function renderToCanvas(canvas, image, settings, text) {
+  function renderToCanvas(canvas, image, settings, text, options) {
     // image.width / image.height は元写真の実寸（レイアウト計算の基準）。
     // image.source は実際に描くもので、プレビューは縮小した作業コピー、
     // 書き出しは必要な寸法でデコードし直したものが渡る。
     var lines = buildLines(settings, text);
     var layout = computeLayout(settings, image, lines);
 
-    canvas.width = layout.W;
-    canvas.height = layout.H;
+    // プレビューでは maxEdge に収まるよう縮めて描く。原寸モードの出力は数千px四方になり、
+    // スライダーを動かすたびに等倍で描き直すと重すぎるため。
+    var maxEdge = options && options.maxEdge;
+    var scale = maxEdge ? Math.min(1, maxEdge / Math.max(layout.W, layout.H)) : 1;
+
+    canvas.width = Math.max(1, Math.round(layout.W * scale));
+    canvas.height = Math.max(1, Math.round(layout.H * scale));
 
     var ctx = canvas.getContext('2d');
+    // 端末の上限を超える大きさだと context が取れないことがある
+    if (!ctx) throw new Error('canvas-too-large');
+    if (scale < 1) ctx.scale(scale, scale);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
 

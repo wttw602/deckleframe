@@ -1,3 +1,5 @@
 .DS_Store
 Thumbs.db
 node_modules/
+# tools/make-test-images.py の出力（大きいのでコミットしない）
+test-images/
